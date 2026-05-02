@@ -51,11 +51,10 @@ module.exports = ({ config }) => ({
   extra: {
     router: {},
     eas: { projectId: '6b5e9cb4-06ec-43ae-8a16-e97e02437f86' },
-    // ── Admin secrets ──────────────────────────────────────────────────────
-    adminEmail:               process.env.ADMIN_EMAIL                 ?? '',
-    adminUsername:            process.env.ADMIN_USERNAME              ?? '',
-    adminPassword:            process.env.ADMIN_PASSWORD              ?? '',
-    adminJwtSecret:           process.env.ADMIN_JWT_SECRET            ?? '',
+    // ── API ────────────────────────────────────────────────────────────────────
+    apiBaseUrl:   process.env.API_BASE_URL   ?? 'https://api.propdeal.app/v1',
+    useMock:      process.env.USE_MOCK        !== 'false',
+    useFirestore: process.env.USE_FIRESTORE   === 'true',
     // ── Firebase ───────────────────────────────────────────────────────────
     firebaseApiKey:            process.env.FIREBASE_API_KEY            ?? '',
     firebaseProjectId:         process.env.FIREBASE_PROJECT_ID         ?? '',
@@ -74,6 +73,10 @@ module.exports = ({ config }) => ({
     // ── Support contact (safe to show in UI, not a secret) ──────────────────────────
     supportEmail:              process.env.SUPPORT_EMAIL               ?? '',
     supportPhone:              process.env.SUPPORT_PHONE               ?? '',
+    // ── Admin credentials (dev/testing only — never ship real secrets here) ──
+    adminEmail:                process.env.ADMIN_EMAIL                 ?? '',
+    adminPassword:             process.env.ADMIN_PASSWORD              ?? '',
+    adminUsername:             process.env.ADMIN_USERNAME              ?? '',
   },
   owner: 'khan1321s-organization',
   runtimeVersion: { policy: 'appVersion' },

@@ -6,7 +6,6 @@ import {
   View, Text, ScrollView, TouchableOpacity,
   StyleSheet, TextInput, Alert, ActivityIndicator,
 } from 'react-native';
-import { router } from 'expo-router';
 
 const T = {
   bg: '#F7F8FA', surface: '#FFFFFF', border: '#EAECF0', borderLight: '#F2F4F7',

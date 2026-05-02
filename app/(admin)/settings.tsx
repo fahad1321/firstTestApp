@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { logoutAdmin } from '@/services/admin/admin-auth';
+import { logoutAdmin, getAdminSession, type AdminUser } from '@/services/admin/admin-auth';
 
 const T = {
   bg: '#F7F8FA', surface: '#FFFFFF', border: '#EAECF0', borderLight: '#F2F4F7',
@@ -73,8 +73,10 @@ export default function AdminSettingsScreen() {
   const [notifications,   setNotifications]   = useState(DEFAULT_SETTINGS.notifications);
   const [maintenanceMode, setMaintenanceMode] = useState(DEFAULT_SETTINGS.maintenanceMode);
   const [autoApprove,     setAutoApprove]     = useState(DEFAULT_SETTINGS.autoApprove);
+  const [adminUser,       setAdminUser]       = useState<AdminUser | null>(null);
 
   useEffect(() => {
+    getAdminSession().then(s => setAdminUser(s?.user ?? null));
     AsyncStorage.getItem(SETTINGS_KEY).then(raw => {
       if (!raw) return;
       const s: AdminSettings = JSON.parse(raw);
@@ -185,13 +187,17 @@ export default function AdminSettingsScreen() {
         <SectionCard title="Admin Account">
           <View style={styles.adminInfo}>
             <View style={styles.adminAvatar}>
-              <Text style={styles.adminAvatarTxt}>A</Text>
+              <Text style={styles.adminAvatarTxt}>
+                {adminUser?.name?.[0]?.toUpperCase() ?? 'A'}
+              </Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.adminName}>PropDeal Admin</Text>
-              <Text style={styles.adminEmail}>admin1234@gmail.com</Text>
+              <Text style={styles.adminName}>{adminUser?.name ?? 'Admin'}</Text>
+              <Text style={styles.adminEmail}>{adminUser?.email ?? ''}</Text>
               <View style={styles.roleBadge}>
-                <Text style={styles.roleBadgeTxt}>Super Admin</Text>
+                <Text style={styles.roleBadgeTxt}>
+                  {adminUser?.role === 'superadmin' ? 'Super Admin' : 'Admin'}
+                </Text>
               </View>
             </View>
           </View>

@@ -167,8 +167,8 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.5, shadowRadius: 20, elevation: 12,
   },
   logoEmoji: { fontSize: 40 },
-  brand: { fontSize: 42, fontWeight: '900', color: '#fff', letterSpacing: -1.5, marginBottom: 6 },
-  tagline: { fontSize: 22, fontWeight: '700', color: '#fff', textAlign: 'center', lineHeight: 30, marginBottom: 10 },
+  brand: { fontSize: 40, fontWeight: '800', color: '#fff', letterSpacing: -1.2, marginBottom: 6 },
+  tagline: { fontSize: 21, fontWeight: '700', color: '#fff', textAlign: 'center', lineHeight: 30, marginBottom: 10 },
   sub: { fontSize: 13, color: 'rgba(255,255,255,0.6)', textAlign: 'center', lineHeight: 20 },
   pillsRow: { flexDirection: 'row', gap: 8, justifyContent: 'center', marginBottom: Spacing.xl, flexWrap: 'wrap' },
   pill: {
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center', gap: 12,
   },
-  btnPrimaryText: { color: '#fff', fontSize: 17, fontWeight: '800' },
+  btnPrimaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   btnArrowWrap: {
     width: 28, height: 28, borderRadius: 14,
     backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center',

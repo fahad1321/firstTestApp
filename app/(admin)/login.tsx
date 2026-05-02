@@ -147,14 +147,6 @@ export default function AdminLoginScreen() {
               </LinearGradient>
             </TouchableOpacity>
 
-            {/* Credentials hint */}
-            <View style={styles.hintBox}>
-              <Text style={styles.hintTitle}>🔐 Demo Credentials</Text>
-              <Text style={styles.hintText}>Email: admin1234@gmail.com</Text>
-              <Text style={styles.hintText}>Username: khan1321</Text>
-              <Text style={styles.hintText}>Password: admin1234</Text>
-            </View>
-
             {/* Back to app */}
             <TouchableOpacity
               style={styles.backLink}
@@ -280,14 +272,6 @@ const styles = StyleSheet.create({
   },
   submitText: { color: '#fff', fontSize: 15, fontWeight: '800' },
   submitArrow: { color: '#fff', fontSize: 18 },
-
-  hintBox: {
-    backgroundColor: '#F0F4FF', borderRadius: 12,
-    padding: 14, marginBottom: 20,
-    borderWidth: 1, borderColor: '#DBEAFE',
-  },
-  hintTitle: { fontSize: 13, fontWeight: '700', color: '#1E40AF', marginBottom: 6 },
-  hintText: { fontSize: 12, color: '#3B82F6', marginBottom: 2 },
 
   backLink: { alignItems: 'center' },
   backLinkText: { fontSize: 13, color: '#64748B', fontWeight: '600' },

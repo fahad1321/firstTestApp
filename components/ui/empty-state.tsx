@@ -4,6 +4,40 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { Colors, Radius, Shadow, Spacing, Typography, useTheme } from '@/constants/colors';
 
+interface ErrorStateProps {
+  message?: string;
+  onRetry?: () => void;
+  compact?: boolean;
+  style?: ViewStyle;
+}
+
+export function ErrorState({ message, onRetry, compact = false, style }: ErrorStateProps) {
+  const theme = useTheme();
+  return (
+    <View
+      style={[styles.wrap, compact && styles.compact, style]}
+      accessibilityRole="alert"
+      accessibilityLabel={message ?? 'Something went wrong'}>
+      <View style={[styles.iconWrap, { backgroundColor: Colors.dangerLight }]}>
+        <Ionicons name="alert-circle-outline" size={compact ? 26 : 34} color={Colors.danger} />
+      </View>
+      <Text style={[styles.title, { color: theme.text }]}>Something went wrong</Text>
+      {message ? <Text style={[styles.message, { color: theme.textSub }]}>{message}</Text> : null}
+      {onRetry ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Retry"
+          activeOpacity={0.82}
+          onPress={onRetry}
+          style={[styles.action, { backgroundColor: theme.bgCard, borderColor: Colors.danger + '40' }, Shadow.xs]}>
+          <Ionicons name="refresh-outline" size={16} color={Colors.danger} />
+          <Text style={[styles.actionText, { color: Colors.danger }]}>Try Again</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+}
+
 type IconName = keyof typeof Ionicons.glyphMap;
 
 interface EmptyStateProps {
@@ -102,8 +136,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   actionText: {
-    color: Colors.primary,
     fontSize: 13,
     fontWeight: '800',
+    color: Colors.primary,
   },
 });

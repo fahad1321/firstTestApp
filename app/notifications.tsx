@@ -1,12 +1,14 @@
 import { useCallback, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity,
-  StyleSheet, SafeAreaView, StatusBar, Alert,
+  StyleSheet, SafeAreaView, StatusBar, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { Colors, Radius, Shadow, Spacing, useTheme } from '@/constants/colors';
 import { EmptyState } from '@/components/ui/empty-state';
+import { NotificationItemSkeleton } from '@/components/ui/skeleton';
 import {
   NotificationStore,
   formatRelativeTime,
@@ -30,35 +32,39 @@ const TYPE_CONFIG: Record<AppNotification['type'], { icon: IconName; bg: string;
 export default function NotificationsScreen() {
   const theme = useTheme();
   const [notifs, setNotifs] = useState<AppNotification[]>([]);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   // Reload every time screen is focused
   useFocusEffect(useCallback(() => {
-    NotificationStore.getAll().then(setNotifs);
+    setLoading(true);
+    NotificationStore.getAll().then(n => { setNotifs(n); setLoading(false); });
   }, []));
 
   const unreadCount = notifs.filter(n => !n.read).length;
 
   const handleMarkRead = async (id: string) => {
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await NotificationStore.markRead(id);
     setNotifs(prev => prev.map(n => n.id === id ? { ...n, read: true } : n));
   };
 
   const handleMarkAllRead = async () => {
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     await NotificationStore.markAllRead();
     setNotifs(prev => prev.map(n => ({ ...n, read: true })));
   };
 
-  const handleDelete = (id: string) => {
-    Alert.alert('Delete Notification', 'Remove this notification?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete', style: 'destructive',
-        onPress: async () => {
-          await NotificationStore.remove(id);
-          setNotifs(prev => prev.filter(n => n.id !== id));
-        },
-      },
-    ]);
+  const handleDeleteRequest = (id: string) => {
+    if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setPendingDelete(id);
+  };
+
+  const handleDeleteConfirm = async (id: string) => {
+    if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    await NotificationStore.remove(id);
+    setNotifs(prev => prev.filter(n => n.id !== id));
+    setPendingDelete(null);
   };
 
   // ── Group by date ─────────────────────────────────────────────────────────
@@ -68,36 +74,62 @@ export default function NotificationsScreen() {
 
   const renderNotif = (notif: AppNotification) => {
     const cfg = TYPE_CONFIG[notif.type];
+    const isConfirming = pendingDelete === notif.id;
     return (
-      <TouchableOpacity
-        key={notif.id}
-        style={[styles.notifItem, { backgroundColor: theme.bgCard, borderColor: theme.border }, !notif.read && styles.notifUnread, Shadow.sm]}
-        onPress={() => handleMarkRead(notif.id)}
-        onLongPress={() => handleDelete(notif.id)}
-        activeOpacity={0.85}
-        accessibilityRole="button"
-        accessibilityLabel={`${notif.title}. ${notif.body}`}
-        accessibilityState={{ selected: !notif.read }}>
+      <View key={notif.id}>
+        <TouchableOpacity
+          style={[styles.notifItem, { backgroundColor: theme.bgCard, borderColor: theme.border }, !notif.read && styles.notifUnread, Shadow.sm]}
+          onPress={() => handleMarkRead(notif.id)}
+          onLongPress={() => handleDeleteRequest(notif.id)}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel={`${notif.title}. ${notif.body}`}
+          accessibilityState={{ selected: !notif.read }}>
 
-        {/* Icon */}
-        <View style={[styles.notifIcon, { backgroundColor: cfg.bg }]}>
-          <Ionicons name={cfg.icon} size={21} color={cfg.color} />
-        </View>
-
-        {/* Content */}
-        <View style={styles.notifContent}>
-          <View style={styles.notifTop}>
-            <Text style={[styles.notifTitle, { color: theme.text }, !notif.read && styles.notifTitleUnread]} numberOfLines={1}>
-              {notif.title}
-            </Text>
-            <Text style={[styles.notifTime, { color: theme.textLight }]}>{formatRelativeTime(notif.timestamp)}</Text>
+          {/* Icon */}
+          <View style={[styles.notifIcon, { backgroundColor: cfg.bg }]}>
+            <Ionicons name={cfg.icon} size={21} color={cfg.color} />
           </View>
-          <Text style={[styles.notifBody, { color: theme.textSub }]} numberOfLines={2}>{notif.body}</Text>
-        </View>
 
-        {/* Unread dot */}
-        {!notif.read && <View style={[styles.unreadDot, { backgroundColor: cfg.color }]} />}
-      </TouchableOpacity>
+          {/* Content */}
+          <View style={styles.notifContent}>
+            <View style={styles.notifTop}>
+              <Text style={[styles.notifTitle, { color: theme.text }, !notif.read && styles.notifTitleUnread]} numberOfLines={1}>
+                {notif.title}
+              </Text>
+              <Text style={[styles.notifTime, { color: theme.textLight }]}>{formatRelativeTime(notif.timestamp)}</Text>
+            </View>
+            <Text style={[styles.notifBody, { color: theme.textSub }]} numberOfLines={2}>{notif.body}</Text>
+          </View>
+
+          {/* Unread dot */}
+          {!notif.read && <View style={[styles.unreadDot, { backgroundColor: cfg.color }]} />}
+        </TouchableOpacity>
+
+        {/* Inline delete confirm — replaces Alert.alert */}
+        {isConfirming && (
+          <View style={[styles.deleteConfirm, { backgroundColor: Colors.dangerLight, borderColor: Colors.danger + '30' }]}>
+            <Text style={styles.deleteConfirmText}>Remove this notification?</Text>
+            <View style={styles.deleteConfirmBtns}>
+              <TouchableOpacity
+                style={[styles.deleteConfirmBtn, { backgroundColor: theme.bgCard }]}
+                onPress={() => setPendingDelete(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Cancel delete">
+                <Text style={[styles.deleteConfirmBtnText, { color: theme.textSub }]}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.deleteConfirmBtn, { backgroundColor: Colors.danger }]}
+                onPress={() => handleDeleteConfirm(notif.id)}
+                accessibilityRole="button"
+                accessibilityLabel="Confirm delete">
+                <Ionicons name="trash-outline" size={14} color="#fff" />
+                <Text style={[styles.deleteConfirmBtnText, { color: '#fff' }]}>Delete</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+      </View>
     );
   };
 
@@ -137,7 +169,11 @@ export default function NotificationsScreen() {
         )}
       </View>
 
-      {notifs.length === 0 ? (
+      {loading ? (
+        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+          {[1, 2, 3, 4, 5].map(i => <NotificationItemSkeleton key={i} />)}
+        </ScrollView>
+      ) : notifs.length === 0 ? (
         <EmptyState
           icon="notifications-outline"
           title="No notifications yet"
@@ -212,6 +248,19 @@ const styles = StyleSheet.create({
     textAlign: 'center', fontSize: 11,
     color: Colors.textLight, marginTop: 8,
   },
+
+  deleteConfirm: {
+    borderRadius: Radius.md, borderWidth: 1,
+    padding: 10, marginBottom: 8, marginTop: -4,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+  },
+  deleteConfirmText: { fontSize: 13, color: Colors.danger, fontWeight: '600', flex: 1 },
+  deleteConfirmBtns: { flexDirection: 'row', gap: 8 },
+  deleteConfirmBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 4,
+    borderRadius: Radius.sm, paddingHorizontal: 12, paddingVertical: 6,
+  },
+  deleteConfirmBtnText: { fontSize: 13, fontWeight: '700' },
 
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: Spacing.xl },
   emptyIcon:  { fontSize: 56, marginBottom: 12 },

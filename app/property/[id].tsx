@@ -1,4 +1,6 @@
 import { TrustBadge } from '@/components/ui/trust-badge';
+import { BackButton } from '@/components/ui/back-button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Colors, Radius, Shadow, Spacing } from '@/constants/colors';
 import { PropertyStore } from '@/constants/property-store';
 import type { GlobalProperty } from '@/constants/global/types';
@@ -129,14 +131,15 @@ export default function PropertyDetailScreen() {
   // ── Not found ──
   if (!property) {
     return (
-      <View style={[styles.container, styles.notFound]}>
+      <View style={[styles.container, { justifyContent: 'center' }]}>
         <StatusBar barStyle="dark-content" />
-        <Text style={styles.notFoundIcon}>🏚️</Text>
-        <Text style={styles.notFoundTitle}>Property Not Found</Text>
-        <Text style={styles.notFoundSub}>This listing may have been removed or is no longer available.</Text>
-        <TouchableOpacity style={styles.notFoundBtn} onPress={() => router.back()}>
-          <Text style={styles.notFoundBtnTxt}>← Go Back</Text>
-        </TouchableOpacity>
+        <EmptyState
+          icon="home-outline"
+          title="Property Not Found"
+          message="This listing may have been removed or is no longer available."
+          actionLabel="Go Back"
+          onAction={() => router.back()}
+        />
       </View>
     );
   }
@@ -155,9 +158,7 @@ export default function PropertyDetailScreen() {
 
       {/* ── Animated sticky header ── */}
       <Animated.View style={[styles.stickyHeader, { backgroundColor: headerBg as any }]}>
-        <TouchableOpacity style={styles.stickyBack} onPress={() => router.back()}>
-          <Text style={styles.stickyBackIcon}>←</Text>
-        </TouchableOpacity>
+        <BackButton variant="light" color={Colors.text} />
         <Animated.Text style={[styles.stickyTitle, { opacity: headerOpacity }]} numberOfLines={1}>
           {property.title}
         </Animated.Text>

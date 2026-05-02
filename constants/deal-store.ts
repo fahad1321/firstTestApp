@@ -4,20 +4,61 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type DealStatus = 'Inquiry' | 'Visit' | 'Negotiation' | 'Completed';
 
+/**
+ * Payment / escrow lifecycle for a deal.
+ *
+ * none        → no payment action taken yet
+ * deposited   → buyer has deposited funds into escrow
+ * held        → escrow confirmed by platform / agent
+ * released    → funds released to seller after completion
+ * refunded    → funds returned to buyer (deal fell through)
+ */
+export type PaymentStatus = 'none' | 'deposited' | 'held' | 'released' | 'refunded';
+
+/** Valid payment transitions — prevents illegal escrow state jumps. */
+export const PAYMENT_TRANSITIONS: Record<PaymentStatus, PaymentStatus[]> = {
+  none:      ['deposited'],
+  deposited: ['held', 'refunded'],
+  held:      ['released', 'refunded'],
+  released:  [],
+  refunded:  [],
+};
+
+export function isValidPaymentTransition(from: PaymentStatus, to: PaymentStatus): boolean {
+  return PAYMENT_TRANSITIONS[from]?.includes(to) ?? false;
+}
+
+// ─── State machine — valid forward and backward transitions ──────────────────
+// Admins may move a deal to any adjacent stage (forward or back).
+// Jumping multiple stages at once is not permitted.
+export const DEAL_TRANSITIONS: Record<DealStatus, DealStatus[]> = {
+  Inquiry:     ['Visit'],
+  Visit:       ['Inquiry', 'Negotiation'],
+  Negotiation: ['Visit',   'Completed'],
+  Completed:   ['Negotiation'],
+};
+
+/** Returns true when moving from `from` → `to` is a valid transition. */
+export function isValidDealTransition(from: DealStatus, to: DealStatus): boolean {
+  return DEAL_TRANSITIONS[from]?.includes(to) ?? false;
+}
+
 export interface Deal {
-  id:         string;
-  propertyId: string;
-  property:   string;   // property title (denormalised for display)
-  buyerId:    string;
-  buyer:      string;   // buyer name
-  agentId:    string;
-  agent:      string;   // agent name
-  amount:     string;   // display price e.g. 'PKR 3.5 Cr'
-  amountUSD:  number;   // normalised for sorting/totals
-  commission: string;   // e.g. 'PKR 1.2 Lakh' or 'N/A'
-  status:     DealStatus;
-  createdAt:  string;   // ISO
-  updatedAt:  string;   // ISO
+  id:            string;
+  propertyId:    string;
+  property:      string;          // property title (denormalised for display)
+  buyerId:       string;
+  buyer:         string;          // buyer name
+  agentId:       string;
+  agent:         string;          // agent name
+  amount:        string;          // display price e.g. 'PKR 3.5 Cr'
+  amountUSD:     number;          // normalised for sorting/totals
+  commission:    string;          // e.g. 'PKR 1.2 Lakh' or 'N/A'
+  status:        DealStatus;
+  paymentStatus: PaymentStatus;   // escrow / payment lifecycle
+  escrowHeld:    boolean;         // true when funds are confirmed in escrow
+  createdAt:     string;          // ISO
+  updatedAt:     string;          // ISO
 }
 
 // ─── Storage ──────────────────────────────────────────────────────────────────
@@ -66,9 +107,11 @@ export const DealStore = {
       amount:     data.amount,
       amountUSD:  data.amountUSD,
       commission: data.commission ?? 'N/A',
-      status:     'Inquiry',
-      createdAt:  new Date().toISOString(),
-      updatedAt:  new Date().toISOString(),
+      status:        'Inquiry',
+      paymentStatus: 'none',
+      escrowHeld:    false,
+      createdAt:     new Date().toISOString(),
+      updatedAt:     new Date().toISOString(),
     };
     const all = await readAll();
     all.unshift(deal);
@@ -111,11 +154,15 @@ export const DealStore = {
     return all.filter(d => d.agentId === agentId);
   },
 
-  // Update deal status
+  // Update deal status — enforces the state machine transition rules
   async updateStatus(id: string, status: DealStatus): Promise<void> {
     const all = await readAll();
     const idx = all.findIndex(d => d.id === id);
     if (idx < 0) return;
+    if (!isValidDealTransition(all[idx].status, status)) {
+      console.warn(`DealStore: invalid transition ${all[idx].status} → ${status}`);
+      return;
+    }
     all[idx] = { ...all[idx], status, updatedAt: new Date().toISOString() };
     await writeAll(all);
   },
@@ -147,6 +194,39 @@ export const DealStore = {
   async getCompletedCountForAgent(agentId: string): Promise<number> {
     const all = await readAll();
     return all.filter(d => d.agentId === agentId && d.status === 'Completed').length;
+  },
+
+  // Record a payment / escrow state change — enforces PaymentStatus transitions
+  async recordPayment(id: string, paymentStatus: PaymentStatus): Promise<void> {
+    const all = await readAll();
+    const idx = all.findIndex(d => d.id === id);
+    if (idx < 0) return;
+    const current = all[idx].paymentStatus ?? 'none';
+    if (!isValidPaymentTransition(current, paymentStatus)) {
+      console.warn(`DealStore: invalid payment transition ${current} → ${paymentStatus}`);
+      return;
+    }
+    all[idx] = {
+      ...all[idx],
+      paymentStatus,
+      escrowHeld: paymentStatus === 'held',
+      updatedAt:  new Date().toISOString(),
+    };
+    await writeAll(all);
+  },
+
+  // Release escrow — shorthand for recordPayment(id, 'released')
+  // Only valid when deal is Completed and funds are held.
+  async releaseEscrow(id: string): Promise<void> {
+    const all = await readAll();
+    const idx = all.findIndex(d => d.id === id);
+    if (idx < 0) return;
+    const deal = all[idx];
+    if (deal.status !== 'Completed') {
+      console.warn('DealStore: escrow can only be released on a Completed deal');
+      return;
+    }
+    await DealStore.recordPayment(id, 'released');
   },
 
   async clearAll(): Promise<void> {

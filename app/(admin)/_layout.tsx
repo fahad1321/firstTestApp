@@ -1,28 +1,17 @@
 import { getAdminSession } from '@/services/admin/admin-auth';
-import { SESSION_TOKEN_KEY } from '@/services/api-client';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Redirect, Stack, usePathname } from 'expo-router';
+import { Redirect, Stack, usePathname, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
 import 'react-native-reanimated';
 
 // Screens that do NOT require an active admin session
 const PUBLIC_SCREENS = ['/login', '/index', ''];
 
-// Validate the stored JWT has not expired client-side.
-// The server still validates on every request — this is a UX fast-path only.
+// Client-side session check: verifies the token exists and has not expired.
+// The backend enforces real authorization on every authenticated request.
 async function isSessionValid(): Promise<boolean> {
-  const session = await getAdminSession();
-  if (!session) return false;
-
-  // Also verify the user-facing auth token exists (set after Firebase OTP or
-  // admin login). An absent token means the session was cleared externally.
-  const userToken = await AsyncStorage.getItem(SESSION_TOKEN_KEY);
-  // Admin sessions use their own JWT stored separately; user token is optional
-  // for admin-only flows, so we only require the admin session to be valid.
-  return !!session;
+  return !!(await getAdminSession());
 }
 
 export default function AdminLayout() {

@@ -1,4 +1,5 @@
 import { PremiumInput } from '@/components/ui/premium-input';
+import { BackButton } from '@/components/ui/back-button';
 import { Colors, Radius, Spacing } from '@/constants/colors';
 import { UserStore } from '@/constants/user-store';
 import { SecurityLogStore } from '@/constants/security-log-store';
@@ -117,17 +118,8 @@ export default function LoginScreen() {
       return;
     }
 
-    // Email login — try admin credentials first, then validate registered user
+    // Email login — validate registered user
     setLoading(true);
-    try {
-      const { loginAdmin } = await import('@/services/admin/admin-auth');
-      await loginAdmin({ emailOrUsername: email, password });
-      setLoading(false);
-      router.replace('/(admin)/dashboard');
-      return;
-    } catch {
-      // Not admin credentials — fall through to regular user check
-    }
 
     // Regular user: must have a registered account with a matching email.
     // In mock mode there is no password hash, so we verify the email exists
@@ -212,9 +204,11 @@ export default function LoginScreen() {
             { opacity: masterFade, transform: [{ translateY: logoY }] },
           ]}>
             {/* Back button */}
-            <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
-              <Text style={styles.backIcon}>←</Text>
-            </TouchableOpacity>
+            <BackButton
+              variant="transparent"
+              color="rgba(255,255,255,0.7)"
+              style={{ position: 'absolute', left: 0, top: 0 }}
+            />
 
             <View style={styles.logoWrap}>
               {/* Outer ring */}
@@ -481,8 +475,8 @@ const styles = StyleSheet.create({
     top: -8, left: -8,
   },
   brand: {
-    fontSize: 32, fontWeight: '900', color: '#fff',
-    letterSpacing: -1, marginBottom: 4,
+    fontSize: 30, fontWeight: '800', color: '#fff',
+    letterSpacing: -0.8, marginBottom: 4,
   },
   brandSub: { fontSize: 12, color: 'rgba(255,255,255,0.4)', marginBottom: Spacing.md },
   trustRow: { flexDirection: 'row', gap: 8 },
@@ -504,7 +498,7 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.lg,
   },
   cardHeader: { marginBottom: Spacing.lg },
-  cardTitle: { fontSize: 24, fontWeight: '900', color: '#fff', marginBottom: 4 },
+  cardTitle: { fontSize: 22, fontWeight: '700', color: '#fff', marginBottom: 4 },
   cardSubtitle: { fontSize: 14, color: 'rgba(255,255,255,0.4)' },
 
   // Toggle
@@ -560,13 +554,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center',
     justifyContent: 'center', gap: 12,
   },
-  loginBtnText: { fontSize: 16, fontWeight: '800', color: '#fff' },
+  loginBtnText: { fontSize: 16, fontWeight: '700', color: '#fff' },
   loginBtnArrow: {
     width: 30, height: 30, borderRadius: 15,
     backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center', justifyContent: 'center',
   },
-  loginBtnArrowText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  loginBtnArrowText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 
   // Divider
   divider: {
@@ -607,5 +601,5 @@ const styles = StyleSheet.create({
     alignItems: 'center', gap: 4,
   },
   footerText: { fontSize: 14, color: 'rgba(255,255,255,0.4)' },
-  footerLink: { fontSize: 14, color: Colors.primary, fontWeight: '800' },
+  footerLink: { fontSize: 14, color: Colors.primary, fontWeight: '700' },
 });

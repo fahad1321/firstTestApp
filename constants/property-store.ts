@@ -184,6 +184,36 @@ export const PropertyStore = {
     await writeSubmitted(list);
   },
 
+  // updateOwnProperty — owner can edit their own pending/rejected listing
+  // Returns an error string on failure, null on success.
+  async updateOwnProperty(
+    id:          string,
+    requesterId: string,
+    patch: Partial<Pick<GlobalProperty, 'title' | 'description' | 'price' | 'beds' | 'baths' | 'sqft' | 'images' | 'image' | 'category'>>,
+  ): Promise<string | null> {
+    if (SEED_IDS.has(id)) return 'Seed listings cannot be edited.';
+    const list = await readSubmitted();
+    const idx  = list.findIndex(p => p.id === id);
+    if (idx < 0) return 'Listing not found.';
+    if (list[idx].ownerId !== requesterId) return 'You do not own this listing.';
+    if (list[idx].status === 'active') return 'Approved listings cannot be edited. Contact support.';
+    list[idx] = { ...list[idx], ...patch, updatedAt: new Date().toISOString() };
+    await writeSubmitted(list);
+    return null;
+  },
+
+  // deleteOwnProperty — owner can delete their own non-active listing
+  async deleteOwnProperty(id: string, requesterId: string): Promise<string | null> {
+    if (SEED_IDS.has(id)) return 'Seed listings cannot be deleted.';
+    const list = await readSubmitted();
+    const prop = list.find(p => p.id === id);
+    if (!prop) return 'Listing not found.';
+    if (prop.ownerId !== requesterId) return 'You do not own this listing.';
+    if (prop.status === 'active') return 'Approved listings cannot be deleted. Contact support to delist.';
+    await writeSubmitted(list.filter(p => p.id !== id));
+    return null;
+  },
+
   // remove — only user-submitted properties can be deleted
   async remove(id: string): Promise<void> {
     if (SEED_IDS.has(id)) return; // seed data cannot be deleted

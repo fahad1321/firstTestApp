@@ -65,8 +65,8 @@ function getVariantStyle(variant: Variant): ViewStyle {
   if (variant === 'secondary') return { backgroundColor: Colors.secondary };
   if (variant === 'outline') return { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: Colors.primary };
   if (variant === 'ghost') return { backgroundColor: 'transparent' };
-  if (variant === 'danger') return { backgroundColor: Colors.danger };
-  return { backgroundColor: Colors.primary, shadowColor: Colors.primary, shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 };
+  if (variant === 'danger') return { backgroundColor: Colors.danger, shadowColor: Colors.danger, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 3 };
+  return { backgroundColor: Colors.primary, shadowColor: Colors.primary, shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4 };
 }
 
 function getTextColor(variant: Variant): string {
@@ -81,11 +81,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 14,
     paddingHorizontal: Spacing.lg,
-    borderRadius: Radius.md,
+    borderRadius: Radius.lg,
     minHeight: 52,
   },
   fullWidth: { width: '100%' },
-  disabled: { opacity: 0.5 },
-
-  text: { fontSize: 15, fontWeight: '700' },
+  disabled: { opacity: 0.45 },
+  text: { fontSize: 15, fontWeight: '600' },
 });

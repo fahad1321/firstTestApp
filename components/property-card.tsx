@@ -316,7 +316,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: Radius.full,
   },
-  badgeText: { fontSize: 11, fontWeight: '800', color: '#fff' },
+  badgeText: { fontSize: 11, fontWeight: '700', color: '#fff' },
   badgeCompact: {
     position: 'absolute',
     top: 8,
@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: Radius.full,
   },
-  badgeTextCompact: { fontSize: 9, fontWeight: '800', color: '#fff' },
+  badgeTextCompact: { fontSize: 9, fontWeight: '700', color: '#fff' },
   saveBtn: {
     width: 38,
     height: 38,
@@ -356,7 +356,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  overlayPrice: { fontSize: 24, fontWeight: '900', color: '#fff', flexShrink: 1 },
+  overlayPrice: { fontSize: 22, fontWeight: '800', color: '#fff', flexShrink: 1 },
   priceNotePill: {
     backgroundColor: 'rgba(255,255,255,0.18)',
     borderRadius: Radius.full,
@@ -365,9 +365,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.25)',
   },
-  priceNoteText: { fontSize: 11, color: 'rgba(255,255,255,0.92)', fontWeight: '700' },
-  body: { padding: 16 },
-  title: { fontSize: 16, fontWeight: '800', marginBottom: 6 },
+  priceNoteText: { fontSize: 11, color: 'rgba(255,255,255,0.9)', fontWeight: '600' },
+  body: { padding: 14 },
+  title: { fontSize: 15, fontWeight: '700', marginBottom: 5 },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   location: { fontSize: 13, flex: 1 },
   divider: { height: 1, marginVertical: 12 },
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  metaChipText: { fontSize: 12, color: Colors.textSub, fontWeight: '700' },
+  metaChipText: { fontSize: 12, color: Colors.textSub, fontWeight: '600' },
   metaChipDark: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -393,7 +393,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.2)',
   },
-  metaChipTextDark: { fontSize: 12, color: 'rgba(255,255,255,0.9)', fontWeight: '700' },
+  metaChipTextDark: { fontSize: 12, color: 'rgba(255,255,255,0.9)', fontWeight: '600' },
 
   hCard: {
     flexDirection: 'row',
@@ -407,12 +407,12 @@ const styles = StyleSheet.create({
   hImageWrap: { position: 'relative', width: 108 },
   hImage: { width: 108, height: 120 },
   hBody: { flex: 1, padding: 12, gap: 4, minWidth: 0 },
-  hPrice: { fontSize: 16, fontWeight: '900', color: Colors.primary },
-  hTitle: { fontSize: 13, fontWeight: '800' },
+  hPrice: { fontSize: 15, fontWeight: '700', color: Colors.primary },
+  hTitle: { fontSize: 13, fontWeight: '600' },
   hLocationRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   hLocation: { fontSize: 11, flex: 1 },
   hMeta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 3 },
-  hMetaText: { fontSize: 11, fontWeight: '700' },
+  hMetaText: { fontSize: 11, fontWeight: '600' },
 
   featCard: {
     borderRadius: Radius.xl,
@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   featPriceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 5 },
-  featPrice: { fontSize: 30, fontWeight: '900', color: '#fff', flexShrink: 1 },
+  featPrice: { fontSize: 28, fontWeight: '800', color: '#fff', flexShrink: 1 },
   featPriceNotePill: {
     backgroundColor: 'rgba(255,255,255,0.18)',
     borderRadius: Radius.full,
@@ -449,8 +449,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.3)',
   },
-  featPriceNoteText: { fontSize: 12, color: 'rgba(255,255,255,0.92)', fontWeight: '700' },
-  featTitle: { fontSize: 18, fontWeight: '900', color: '#fff', marginBottom: 6 },
+  featPriceNoteText: { fontSize: 12, color: 'rgba(255,255,255,0.9)', fontWeight: '600' },
+  featTitle: { fontSize: 17, fontWeight: '700', color: '#fff', marginBottom: 6 },
   featLocationRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 14 },
   featLocation: { fontSize: 13, color: 'rgba(255,255,255,0.84)', flex: 1 },
   featMetaRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },

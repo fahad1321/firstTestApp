@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { getAdminDeals, type DealRecord } from '@/services/admin/admin-data';
-import { DealStore } from '@/constants/deal-store';
+import { DealStore, DEAL_TRANSITIONS } from '@/constants/deal-store';
 
 const T = {
   bg: '#F7F8FA', surface: '#FFFFFF', border: '#EAECF0', borderLight: '#F2F4F7',
@@ -130,20 +130,24 @@ export default function AdminDealsScreen() {
                 </View>
               </View>
 
-              {/* Stage buttons */}
+              {/* Stage buttons — only valid next/prev transitions are enabled */}
               <View style={styles.stageRow}>
                 {STAGES.map(stage => {
-                  const active = deal.status === stage;
-                  const scfg   = STAGE_CFG[stage];
+                  const active  = deal.status === stage;
+                  const allowed = DEAL_TRANSITIONS[deal.status]?.includes(stage) ?? false;
+                  const scfg    = STAGE_CFG[stage];
                   return (
                     <TouchableOpacity
                       key={stage}
                       style={[styles.stageBtn, active
                         ? { backgroundColor: scfg.color, borderColor: scfg.color }
-                        : { backgroundColor: T.bg, borderColor: T.border }]}
-                      onPress={() => updateStatus(deal.id, stage)}
+                        : allowed
+                        ? { backgroundColor: T.bg, borderColor: scfg.color }
+                        : { backgroundColor: T.bg, borderColor: T.border, opacity: 0.4 }]}
+                      onPress={() => allowed ? updateStatus(deal.id, stage) : undefined}
+                      disabled={!allowed && !active}
                       activeOpacity={0.8}>
-                      <Text style={[styles.stageBtnTxt, { color: active ? '#fff' : T.textMuted }]}>
+                      <Text style={[styles.stageBtnTxt, { color: active ? '#fff' : allowed ? scfg.color : T.textMuted }]}>
                         {stage}
                       </Text>
                     </TouchableOpacity>

@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   icon: { fontSize: 14 },
   iconSm: { fontSize: 11 },
   label: { fontSize: 13, fontWeight: '600' },
-  labelActive: { fontWeight: '800' },
+  labelActive: { fontWeight: '700' },
   labelSm: { fontSize: 11 },
   labelLg: { fontSize: 15 },
 });

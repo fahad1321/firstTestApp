@@ -140,7 +140,7 @@ const s = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: '#E8EDF5', gap: 10, backgroundColor: '#fff', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 2 },
   backBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F0F4FF', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   backTxt: { fontSize: 18, color: '#0F172A', fontWeight: '700' },
-  pageTitle: { flex: 1, fontSize: 18, fontWeight: '800', color: '#0F172A', letterSpacing: -0.3, minWidth: 0 },
+  pageTitle: { flex: 1, fontSize: 17, fontWeight: '700', color: '#0F172A', letterSpacing: -0.3, minWidth: 0 },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 0 },
   livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#ECFDF5', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#10B981' },
@@ -149,12 +149,12 @@ const s = StyleSheet.create({
 
   // bottom tab bar
   tabSafe: { backgroundColor: '#0F172A' },
-  tabBar: { flexDirection: 'row', backgroundColor: '#0F172A', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.06)', paddingTop: 6, paddingBottom: 4, paddingHorizontal: 4 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 4, borderRadius: 10, gap: 2 },
-  tabIndicator: { width: 4, height: 4, borderRadius: 2, backgroundColor: 'transparent', marginBottom: 2 },
+  tabBar: { flexDirection: 'row', backgroundColor: '#0F172A', borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.07)', paddingTop: 8, paddingBottom: 6, paddingHorizontal: 4 },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 4, borderRadius: 10, gap: 3 },
+  tabIndicator: { width: 20, height: 3, borderRadius: 2, backgroundColor: 'transparent', marginBottom: 1 },
   tabIndicatorOn: { backgroundColor: Colors.primary },
-  tabEmoji: { fontSize: 20, opacity: 0.4 },
+  tabEmoji: { fontSize: 19, opacity: 0.35 },
   tabEmojiOn: { opacity: 1 },
-  tabLabel: { fontSize: 9, fontWeight: '600', color: 'rgba(255,255,255,0.35)', textAlign: 'center' },
-  tabLabelOn: { color: '#fff', fontWeight: '800' },
+  tabLabel: { fontSize: 9, fontWeight: '500', color: 'rgba(255,255,255,0.3)', textAlign: 'center' },
+  tabLabelOn: { color: '#fff', fontWeight: '700' },
 });

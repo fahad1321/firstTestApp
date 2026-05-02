@@ -43,6 +43,32 @@ export interface PropertyFilters {
   query?:       string;
   page?:        number;
   limit?:       number;
+  sortBy?:      'newest' | 'price_asc' | 'price_desc' | 'popular' | 'trust';
+}
+
+export interface ModerationItem {
+  id:          string;
+  title:       string;
+  ownerId:     string;
+  location:    string;
+  price:       string;
+  category:    GlobalProperty['category'];
+  submittedAt: string;
+  images:      string[];
+  description: string;
+}
+
+export interface UpdatePropertyInput {
+  title?:       string;
+  description?: string;
+  price?:       string;
+  priceUSD?:    number;
+  beds?:        number;
+  baths?:       number;
+  sqft?:        number;
+  images?:      string[];
+  image?:       string;
+  category?:    GlobalProperty['category'];
 }
 
 export interface PaginatedProperties {
@@ -107,6 +133,18 @@ export const propertyService = {
             p.location.city.toLowerCase().includes(q) ||
             p.location.countryName.toLowerCase().includes(q)
           );
+        }
+        // Apply sort in the service so callers don't need client-side sort
+        if (filters?.sortBy) {
+          switch (filters.sortBy) {
+            case 'price_asc':  props = [...props].sort((a, b) => a.price.priceUSD - b.price.priceUSD); break;
+            case 'price_desc': props = [...props].sort((a, b) => b.price.priceUSD - a.price.priceUSD); break;
+            case 'popular':    props = [...props].sort((a, b) => b.views - a.views); break;
+            case 'trust':      props = [...props].sort((a, b) => b.trustScore - a.trustScore); break;
+            default:           props = [...props].sort((a, b) => b.createdAt.localeCompare(a.createdAt)); break;
+          }
+        } else {
+          props = [...props].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
         }
         return ok(props);
       }
@@ -255,6 +293,78 @@ export const propertyService = {
       return await api.get('/properties?hasCoords=true&status=active');
     } catch (e: any) {
       return err(e.message ?? 'Failed to load map properties');
+    }
+  },
+
+  // ── getModerationQueue — pending listings awaiting admin review ────────────
+  async getModerationQueue(): Promise<ApiResponse<ModerationItem[]>> {
+    try {
+      if (API_CONFIG.USE_MOCK) {
+        const props = _fs()
+          ? await DbProperties.getPending()
+          : await PropertyStore.getPending();
+        const items: ModerationItem[] = props.map(p => ({
+          id:          p.id,
+          title:       p.title,
+          ownerId:     p.ownerId,
+          location:    `${p.location.city}, ${p.location.countryName}`,
+          price:       p.price.displayPrice,
+          category:    p.category,
+          submittedAt: p.createdAt,
+          images:      p.images,
+          description: p.description ?? '',
+        }));
+        // Oldest first so admins review in submission order
+        items.sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+        return ok(items);
+      }
+      return await api.get<ModerationItem[]>('/admin/properties?status=pending&sort=oldest');
+    } catch (e: any) {
+      return err(e.message ?? 'Failed to load moderation queue');
+    }
+  },
+
+  // ── updateOwnProperty — owner edits their own pending/rejected listing ─────
+  async updateOwnProperty(
+    id:          string,
+    requesterId: string,
+    patch:       UpdatePropertyInput,
+  ): Promise<ApiResponse<void>> {
+    try {
+      if (API_CONFIG.USE_MOCK) {
+        const pricePatch = patch.price !== undefined
+          ? { price: { amount: patch.priceUSD ?? 0, currency: 'USD', displayPrice: patch.price, priceUSD: patch.priceUSD ?? 0 } }
+          : {};
+        const storePatch: Parameters<typeof PropertyStore.updateOwnProperty>[2] = {
+          ...(patch.title       !== undefined && { title:       patch.title }),
+          ...(patch.description !== undefined && { description: patch.description }),
+          ...(patch.beds        !== undefined && { beds:        patch.beds }),
+          ...(patch.baths       !== undefined && { baths:       patch.baths }),
+          ...(patch.sqft        !== undefined && { sqft:        patch.sqft }),
+          ...(patch.images      !== undefined && { images:      patch.images }),
+          ...(patch.image       !== undefined && { image:       patch.image }),
+          ...(patch.category    !== undefined && { category:    patch.category }),
+          ...pricePatch,
+        };
+        const error = await PropertyStore.updateOwnProperty(id, requesterId, storePatch);
+        return error ? err(error, 403) : ok(undefined);
+      }
+      return await api.patch<void>(`/properties/${id}`, { ...patch, requesterId });
+    } catch (e: any) {
+      return err(e.message ?? 'Failed to update listing');
+    }
+  },
+
+  // ── deleteOwnProperty — owner deletes their own pending/rejected listing ───
+  async deleteOwnProperty(id: string, requesterId: string): Promise<ApiResponse<void>> {
+    try {
+      if (API_CONFIG.USE_MOCK) {
+        const error = await PropertyStore.deleteOwnProperty(id, requesterId);
+        return error ? err(error, 403) : ok(undefined);
+      }
+      return await api.delete<void>(`/properties/${id}?requesterId=${requesterId}`);
+    } catch (e: any) {
+      return err(e.message ?? 'Failed to delete listing');
     }
   },
 };

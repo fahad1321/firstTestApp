@@ -1,16 +1,26 @@
 import { useEffect } from 'react';
-import { Tabs } from 'expo-router';
 import { View, Text, StyleSheet, Platform } from 'react-native';
-import { router } from 'expo-router';
+import { Tabs, router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Colors } from '@/constants/colors';
 import { HapticTab } from '@/components/haptic-tab';
 import { UserStore } from '@/constants/user-store';
 
-function TabIcon({ emoji, label, focused }: { emoji: string; label: string; focused: boolean }) {
+type IoniconName = keyof typeof Ionicons.glyphMap;
+
+function TabIcon({ icon, iconFocused, label, focused }: {
+  icon: IoniconName; iconFocused: IoniconName; label: string; focused: boolean;
+}) {
   return (
     <View style={styles.tabItem}>
-      <Text style={[styles.tabEmoji, focused && styles.tabEmojiActive]}>{emoji}</Text>
-      <Text style={[styles.tabLabel, { color: focused ? Colors.tabActive : Colors.tabInactive }]}>{label}</Text>
+      <Ionicons
+        name={focused ? iconFocused : icon}
+        size={22}
+        color={focused ? Colors.tabActive : Colors.tabInactive}
+      />
+      <Text style={[styles.tabLabel, { color: focused ? Colors.tabActive : Colors.tabInactive }]}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -18,7 +28,7 @@ function TabIcon({ emoji, label, focused }: { emoji: string; label: string; focu
 function AddTabIcon({ focused }: { focused: boolean }) {
   return (
     <View style={[styles.addBtn, focused && styles.addBtnActive]}>
-      <Text style={styles.addIcon}>+</Text>
+      <Ionicons name="add" size={26} color="#fff" />
     </View>
   );
 }
@@ -44,22 +54,28 @@ export default function TabLayout() {
         tabBarShowLabel: false,
         tabBarStyle: {
           backgroundColor: '#fff',
-          borderTopWidth: 0,
-          height: Platform.OS === 'android' ? 64 : 80,
-          paddingBottom: Platform.OS === 'android' ? 8 : 20,
-          elevation: 12,
+          borderTopWidth: 1,
+          borderTopColor: '#F1F5F9',
+          height: Platform.OS === 'android' ? 64 : 84,
+          paddingBottom: Platform.OS === 'android' ? 8 : 24,
+          paddingTop: 8,
+          shadowColor: '#0F172A',
+          shadowOffset: { width: 0, height: -4 },
+          shadowOpacity: 0.06,
+          shadowRadius: 12,
+          elevation: 16,
         },
       }}>
       <Tabs.Screen
         name="index"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="🏠" label="Home" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="home-outline" iconFocused="home" label="Home" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="search"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="🔍" label="Search" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="search-outline" iconFocused="search" label="Search" focused={focused} />,
         }}
       />
       <Tabs.Screen
@@ -71,13 +87,13 @@ export default function TabLayout() {
       <Tabs.Screen
         name="chat"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="💬" label="Chat" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="chatbubble-outline" iconFocused="chatbubble" label="Chat" focused={focused} />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
-          tabBarIcon: ({ focused }) => <TabIcon emoji="👤" label="Profile" focused={focused} />,
+          tabBarIcon: ({ focused }) => <TabIcon icon="person-outline" iconFocused="person" label="Profile" focused={focused} />,
         }}
       />
     </Tabs>
@@ -85,16 +101,18 @@ export default function TabLayout() {
 }
 
 const styles = StyleSheet.create({
-  tabItem: { alignItems: 'center', gap: 2 },
-  tabEmoji: { fontSize: 22, opacity: 0.5 },
-  tabEmojiActive: { opacity: 1 },
+  tabItem: { alignItems: 'center', gap: 3 },
   tabLabel: { fontSize: 10, fontWeight: '600' },
   addBtn: {
     width: 52, height: 52, borderRadius: 26,
     backgroundColor: Colors.primary,
     alignItems: 'center', justifyContent: 'center',
-    marginBottom: 16, elevation: 8,
+    marginBottom: Platform.OS === 'android' ? 8 : 16,
+    shadowColor: Colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 8,
   },
   addBtnActive: { backgroundColor: Colors.primaryDark },
-  addIcon: { color: '#fff', fontSize: 28, fontWeight: '300', lineHeight: 32 },
 });

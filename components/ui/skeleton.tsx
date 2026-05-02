@@ -16,19 +16,20 @@ export function Skeleton({ width = '100%', height = 16, borderRadius = Radius.sm
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
-        Animated.timing(shimmer, { toValue: 1, duration: 900, useNativeDriver: true }),
-        Animated.timing(shimmer, { toValue: 0, duration: 900, useNativeDriver: true }),
+        Animated.timing(shimmer, { toValue: 1, duration: 800, useNativeDriver: true }),
+        Animated.timing(shimmer, { toValue: 0, duration: 800, useNativeDriver: true }),
       ])
     ).start();
   }, [shimmer]);
 
-  const opacity = shimmer.interpolate({ inputRange: [0, 1], outputRange: [0.4, 0.9] });
+  const opacity = shimmer.interpolate({ inputRange: [0, 1], outputRange: [0.35, 0.75] });
 
   return (
     <Animated.View
       style={[
         styles.skeleton,
-        { width: width as any, height, borderRadius, opacity, backgroundColor: theme.border },
+        { width: width as any, height, borderRadius, opacity,
+          backgroundColor: theme.isDark ? '#334155' : '#E2E8F0' },
         style,
       ]}
     />
@@ -68,6 +69,38 @@ export function AgentCardSkeleton() {
   );
 }
 
+export function ChatItemSkeleton() {
+  const theme = useTheme();
+  return (
+    <View style={[styles.chatSkeleton, { backgroundColor: theme.bgCard }]}>
+      <Skeleton width={48} height={48} borderRadius={24} />
+      <View style={{ flex: 1, gap: 8 }}>
+        <View style={styles.chatSkeletonRow}>
+          <Skeleton height={14} width="45%" />
+          <Skeleton height={11} width={40} />
+        </View>
+        <Skeleton height={12} width="75%" />
+      </View>
+    </View>
+  );
+}
+
+export function NotificationItemSkeleton() {
+  const theme = useTheme();
+  return (
+    <View style={[styles.notifSkeleton, { backgroundColor: theme.bgCard }]}>
+      <Skeleton width={44} height={44} borderRadius={22} />
+      <View style={{ flex: 1, gap: 7 }}>
+        <View style={styles.chatSkeletonRow}>
+          <Skeleton height={14} width="55%" />
+          <Skeleton height={11} width={36} />
+        </View>
+        <Skeleton height={12} width="85%" />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   skeleton: { backgroundColor: Colors.border },
   cardSkeleton: {
@@ -82,5 +115,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row', gap: 12, alignItems: 'center',
     backgroundColor: Colors.bgCard, borderRadius: Radius.lg,
     padding: 16, marginBottom: 10,
+  },
+  chatSkeleton: {
+    flexDirection: 'row', gap: 12, alignItems: 'center',
+    borderRadius: Radius.lg, padding: 14, marginBottom: 8,
+    borderWidth: 1, borderColor: Colors.borderLight,
+  },
+  chatSkeletonRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  notifSkeleton: {
+    flexDirection: 'row', gap: 12, alignItems: 'center',
+    borderRadius: Radius.lg, padding: 14, marginBottom: 8,
+    borderWidth: 1, borderColor: Colors.borderLight,
   },
 });

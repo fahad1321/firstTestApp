@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { CURRENCIES, formatPrice, getCurrency } from '@/constants/global/countries';
+import { TRUSTED_EXCHANGE_DOMAINS, assertTrustedUrl } from '@/constants/security';
 
 type RateMap = Record<string, number>;
 
@@ -66,6 +67,7 @@ function isFresh(snapshot: ExchangeRateSnapshot) {
 }
 
 async function fetchRates(url: string, source: ExchangeRateSnapshot['source']) {
+  assertTrustedUrl(url, TRUSTED_EXCHANGE_DOMAINS);
   const res = await fetch(url);
   if (!res.ok) throw new Error(`Exchange-rate request failed: ${res.status}`);
   const { rates, date } = normalizeRates(await res.json());

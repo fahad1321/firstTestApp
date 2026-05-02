@@ -1,9 +1,11 @@
 import { PropertyCard, PropertyCardFeatured } from '@/components/property-card';
 import { PropertyCardSkeleton } from '@/components/ui/skeleton';
+import { NotificationBell } from '@/components/ui/notification-bell';
 import { CategoryCard } from '@/components/home/CategoryCard';
 import { Shadow } from '@/constants/colors';
 import { HOME_CATEGORIES, SECTION_LABELS } from '@/constants/home-categories';
 import { useHomeData, LISTING_COUNTRIES } from '@/hooks/use-home-data';
+import { useUnreadCount } from '@/hooks/use-unread-count';
 import { homeStyles as styles } from '@/styles/home.styles';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
@@ -31,6 +33,7 @@ export default function HomeScreen() {
     getCategoryCount,
   } = useHomeData();
 
+  const { count: unreadCount } = useUnreadCount();
   const currentLabel = SECTION_LABELS[activeCategory];
 
   return (
@@ -42,6 +45,7 @@ export default function HomeScreen() {
         <SafeAreaView>
           <View style={styles.stickyHeaderInner}>
             <Text style={styles.stickyBrand}>PropDeal</Text>
+            <NotificationBell count={unreadCount} />
           </View>
         </SafeAreaView>
       </Animated.View>
@@ -61,14 +65,15 @@ export default function HomeScreen() {
                 <Text style={styles.heroName}>{userName}</Text>
               </View>
               <View style={styles.heroHeaderRight}>
+                <NotificationBell count={unreadCount} />
                 <TouchableOpacity style={styles.heroAvatar} onPress={() => router.push('/(tabs)/profile')}>
                   <Text style={styles.heroAvatarText}>{userInitials}</Text>
                 </TouchableOpacity>
               </View>
             </View>
 
-            <Text style={styles.heroTitle}>Find Your{'\n'}Dream Property</Text>
-            <Text style={styles.heroSub}>Explore verified listings{'\n'}across multiple countries worldwide 🌍</Text>
+            <Text style={styles.heroTitle}>Find Your Dream Property</Text>
+            <Text style={styles.heroSub}>Explore verified listings across multiple countries worldwide</Text>
 
             {userStatus === 'pending' && (
               <View style={styles.pendingBanner}>

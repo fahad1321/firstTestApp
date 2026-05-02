@@ -18,6 +18,7 @@ import {
 // This avoids the crash that occurs when require() runs during React Navigation's
 // descriptor/layout phase before the native module bridge is ready.
 const _maps = Platform.OS !== 'web' ? (() => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   try { return require('react-native-maps'); } catch { return null; }
 })() : null;
 

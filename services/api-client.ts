@@ -1,19 +1,22 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // API CLIENT — base HTTP layer
 // To switch from local → real backend:
-//   1. Set USE_MOCK = false
-//   2. Set BASE_URL to your API endpoint
-//   3. Set getAuthToken() to return your JWT
+//   1. Set USE_MOCK=false in .env
+//   2. Set API_BASE_URL to your endpoint in .env
+//   3. Rebuild / restart Expo so app.config.js picks up the new values
 // ─────────────────────────────────────────────────────────────────────────────
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Config } from '@/constants/config';
 
 // ── Config ────────────────────────────────────────────────────────────────────
+// All values come from .env → app.config.js → Config.
+// Nothing is hardcoded here.
 export const API_CONFIG = {
-  USE_MOCK:      true,                          // ← flip to false for real REST backend
-  USE_FIRESTORE: true,                          // ← flip to true to use Firestore + real-time chat
-  BASE_URL:      'https://api.propdeal.app/v1', // ← your REST API base URL
-  TIMEOUT:       10000,                         // 10 seconds
+  get USE_MOCK()      { return Config.api.useMock; },
+  get USE_FIRESTORE() { return Config.api.useFirestore; },
+  get BASE_URL()      { return Config.api.baseUrl; },
+  TIMEOUT: 10000,
 };
 
 // ── Standard API response wrapper ─────────────────────────────────────────────
@@ -36,7 +39,6 @@ export function loading<T>(): ApiResponse<T> {
   return { data: null, error: null, loading: true, status: 0 };
 }
 
-// ── Auth token ────────────────────────────────────────────────────────────────
 // ── Auth token ────────────────────────────────────────────────────────────────
 // Single key used everywhere — import this instead of hardcoding 'auth_token'
 export const SESSION_TOKEN_KEY = 'auth_token';
@@ -93,11 +95,7 @@ export async function apiFetch<T>(
   }
 }
 
-// ── Convenience methods ───────────────────────────────────────────────────────
-// ── In-memory GET cache (30 s TTL) ─────────────────────────────────────────────────────────────────────────────
-// Avoids redundant network/AsyncStorage reads for repeated identical GET calls.
-// Only GET responses are cached (safe — GET is idempotent).
-// Mutations (POST/PATCH/PUT/DELETE) automatically invalidate matching cache keys.
+// ── In-memory GET cache (30 s TTL) ────────────────────────────────────────────
 const CACHE_TTL_MS = 30_000;
 const _cache = new Map<string, { data: unknown; expiresAt: number }>();
 

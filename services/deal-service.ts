@@ -11,9 +11,9 @@
  */
 
 import { API_CONFIG, api, ok, err, type ApiResponse } from './api-client';
-import { DealStore, type Deal, type DealStatus } from '@/constants/deal-store';
+import { DealStore, type Deal, type DealStatus, type PaymentStatus } from '@/constants/deal-store';
 
-export type { Deal, DealStatus };
+export type { Deal, DealStatus, PaymentStatus };
 
 export interface CreateDealInput {
   propertyId:  string;

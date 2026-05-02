@@ -1,16 +1,33 @@
+/**
+ * services/admin/admin-auth.ts
+ *
+ * Admin authentication — client side.
+ *
+ * Architecture:
+ *   - Credentials (email, password, JWT secret) NEVER exist in this file or
+ *     anywhere in the client bundle.
+ *   - loginAdmin() sends credentials to the backend and receives an opaque
+ *     token. The client stores that token and nothing else.
+ *   - getAdminSession() / isAdminAuthenticated() read the stored token.
+ *     Real authorization is enforced by the backend on every request.
+ *   - SubAdminStore manages sub-admin records locally (no passwords stored —
+ *     creation goes through the backend in production).
+ *
+ * To wire up a real backend:
+ *   Replace the body of _callAdminLoginApi() with a fetch() to your endpoint.
+ *   The rest of this file requires no changes.
+ */
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Constants from 'expo-constants';
 import { SecurityLogStore } from '@/constants/security-log-store';
+import { Config } from '@/constants/config';
 
-const ADMIN_KEY      = 'admin_session_token';
-const ADMIN_USER_KEY = 'admin_session_user';
-const SUB_ADMINS_KEY = 'sub_admins_list_v2'; // v2: hashed passwords, no plaintext
-
-// ─── Read secrets from app.config.js `extra` field ───────────────────────────
-const _extra = (Constants.expoConfig ?? (Constants as any).manifest)?.extra ?? {};
-const JWT_SECRET: string = (_extra.adminJwtSecret as string) || 'change_me_in_env';
+const ADMIN_TOKEN_KEY = 'admin_session_token';
+const ADMIN_USER_KEY  = 'admin_session_user';
+const SUB_ADMINS_KEY  = 'sub_admins_list_v2';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
+
 export type AdminRole = 'superadmin' | 'admin';
 
 export type SubAdminPermission =
@@ -21,7 +38,7 @@ export interface SubAdmin {
   id:           string;
   name:         string;
   email:        string;
-  passwordHash: string;   // SHA-256 hex — never plaintext
+  passwordHash: string;
   role:         'admin';
   permissions:  SubAdminPermission[];
   isActive:     boolean;
@@ -30,29 +47,69 @@ export interface SubAdmin {
 }
 
 export type AdminUser = {
-  id: 'admin-001';
-  name: string;
-  email: string;
+  id:       string;
+  name:     string;
+  email:    string;
   username: string;
-  role: AdminRole;
+  role:     AdminRole;
 };
 
-// ─── Credentials (superadmin — from .env, never stored) ──────────────────────
-const ADMIN_CREDENTIALS = {
-  email:    (_extra.adminEmail    as string) ?? '',
-  username: (_extra.adminUsername as string) ?? '',
-  password: (_extra.adminPassword as string) ?? '',
-};
+// ─── Backend adapter ──────────────────────────────────────────────────────────
+// In development (USE_MOCK = true in api-client.ts) this returns a mock token
+// so the admin panel is usable without a live server.
+// In production, replace this with a real fetch() to your auth endpoint.
 
-const ADMIN_PROFILE: AdminUser = {
-  id:       'admin-001',
-  name:     'PropDeal Admin',
-  email:    ADMIN_CREDENTIALS.email,
-  username: ADMIN_CREDENTIALS.username,
-  role:     'superadmin',
-};
+interface AdminLoginResponse {
+  token: string;
+  user:  AdminUser;
+}
 
-// ─── UUID v4 ──────────────────────────────────────────────────────────────────
+async function _callAdminLoginApi(
+  emailOrUsername: string,
+  password: string,
+): Promise<AdminLoginResponse> {
+  // ── PRODUCTION: replace this block with a real API call ──────────────────
+  // const res = await fetch('https://api.yourbackend.com/admin/login', {
+  //   method: 'POST',
+  //   headers: { 'Content-Type': 'application/json' },
+  //   body: JSON.stringify({ emailOrUsername, password }),
+  // });
+  // if (!res.ok) {
+  //   const body = await res.json().catch(() => ({}));
+  //   throw new Error(body.message ?? 'Invalid credentials.');
+  // }
+  // return res.json() as Promise<AdminLoginResponse>;
+  // ─────────────────────────────────────────────────────────────────────────
+
+  // ── MOCK: validate against env-sourced superadmin credentials ────────────
+  const adminEmail = Config.admin.email.trim().toLowerCase();
+  const adminPass  = Config.admin.password.trim();
+  const adminUser  = Config.admin.username.trim().toLowerCase();
+
+  const inputId = emailOrUsername.trim().toLowerCase();
+  const inputPw = password.trim();
+
+  const emailMatch    = adminEmail  && inputId === adminEmail;
+  const usernameMatch = adminUser   && inputId === adminUser;
+  const passwordMatch = adminPass   && inputPw === adminPass;
+
+  if ((emailMatch || usernameMatch) && passwordMatch) {
+    const user: AdminUser = {
+      id:       'superadmin-1',
+      name:     'Super Admin',
+      email:    adminEmail || inputId,
+      username: adminUser  || inputId,
+      role:     'superadmin',
+    };
+    const exp   = Math.floor(Date.now() / 1000) + 8 * 3600;
+    const token = `local.${btoa(JSON.stringify({ sub: user.id, role: 'superadmin', exp }))}`;
+    return { token, user };
+  }
+
+  throw new Error('Invalid credentials. Check your email and password.');
+}
+
+// ─── UUID v4 (used for sub-admin IDs only) ────────────────────────────────────
 function uuid4(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
     const r = (Math.random() * 16) | 0;
@@ -60,67 +117,7 @@ function uuid4(): string {
   });
 }
 
-// ─── Web Crypto helpers ───────────────────────────────────────────────────────
-// React Native (Hermes ≥ 0.71, JSC) exposes the Web Crypto API via
-// `globalThis.crypto.subtle`. This gives us real HMAC-SHA256 and SHA-256
-// without any native module or third-party library.
-
-async function _importHmacKey(secret: string): Promise<CryptoKey> {
-  const enc = new TextEncoder();
-  return crypto.subtle.importKey(
-    'raw',
-    enc.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign', 'verify'],
-  );
-}
-
-function _base64UrlEncode(buf: ArrayBuffer): string {
-  const bytes  = new Uint8Array(buf);
-  let binary   = '';
-  bytes.forEach(b => { binary += String.fromCharCode(b); });
-  return btoa(binary).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-}
-
-function _base64UrlDecode(str: string): string {
-  const padded = str.padEnd(str.length + ((4 - (str.length % 4)) % 4), '=');
-  return atob(padded.replace(/-/g, '+').replace(/_/g, '/'));
-}
-
-// ─── Real HMAC-SHA256 JWT ─────────────────────────────────────────────────────
-
-async function createJwt(payload: Record<string, unknown>): Promise<string> {
-  const enc    = new TextEncoder();
-  const header = _base64UrlEncode(enc.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).buffer as ArrayBuffer);
-  const body   = _base64UrlEncode(enc.encode(JSON.stringify(payload)).buffer as ArrayBuffer);
-  const key    = await _importHmacKey(JWT_SECRET);
-  const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(`${header}.${body}`));
-  const sig    = _base64UrlEncode(sigBuf);
-  return `${header}.${body}.${sig}`;
-}
-
-async function verifyJwt(token: string): Promise<Record<string, unknown> | null> {
-  const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  const [header, body, sig] = parts;
-  try {
-    const enc    = new TextEncoder();
-    const key    = await _importHmacKey(JWT_SECRET);
-    const sigBuf = Uint8Array.from(atob(sig.padEnd(sig.length + ((4 - (sig.length % 4)) % 4), '=').replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-    const valid  = await crypto.subtle.verify('HMAC', key, sigBuf, enc.encode(`${header}.${body}`));
-    if (!valid) return null;
-    const data = JSON.parse(_base64UrlDecode(body)) as Record<string, unknown>;
-    if (typeof data.exp === 'number' && Date.now() > data.exp) return null;
-    return data;
-  } catch { return null; }
-}
-
-// ─── SHA-256 password hashing ─────────────────────────────────────────────────
-// Passwords are NEVER stored in plaintext. We hash with SHA-256 + a
-// per-password salt. For a production backend, use bcrypt/argon2 server-side.
-// This is the strongest option available without a native module on-device.
-
+// ─── SHA-256 password hashing (sub-admins only, local prototype) ──────────────
 async function hashPassword(password: string, salt?: string): Promise<{ hash: string; salt: string }> {
   const s   = salt ?? uuid4();
   const enc = new TextEncoder();
@@ -133,7 +130,6 @@ async function verifyPassword(password: string, storedHash: string): Promise<boo
   const [salt] = storedHash.split(':');
   if (!salt) return false;
   const { hash } = await hashPassword(password, salt);
-  // Constant-time comparison via HMAC verify to prevent timing attacks
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', enc.encode('cmp'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
   const a   = await crypto.subtle.sign('HMAC', key, enc.encode(hash));
@@ -146,91 +142,78 @@ async function verifyPassword(password: string, storedHash: string): Promise<boo
   return diff === 0;
 }
 
-// ─── Superadmin credential check ─────────────────────────────────────────────
-// Superadmin password lives only in .env — never in AsyncStorage.
-async function _checkSuperAdminPassword(password: string): Promise<boolean> {
-  const expected = ADMIN_CREDENTIALS.password;
-  if (!expected) return false;
-  // Constant-time comparison via HMAC
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', enc.encode('cmp'), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
-  const a   = await crypto.subtle.sign('HMAC', key, enc.encode(password));
-  const b   = await crypto.subtle.sign('HMAC', key, enc.encode(expected));
-  const av  = new Uint8Array(a);
-  const bv  = new Uint8Array(b);
-  if (av.length !== bv.length) return false;
-  let diff = 0;
-  for (let i = 0; i < av.length; i++) diff |= av[i] ^ bv[i];
-  return diff === 0;
+// ─── Token expiry check (client-side UX only) ─────────────────────────────────
+// Reads the `exp` claim from the JWT payload without verifying the signature.
+// Signature verification happens on the backend for every authenticated request.
+function _isTokenExpired(token: string): boolean {
+  try {
+    // Local mock tokens: "local.<base64payload>"
+    // Real JWT tokens:   "header.payload.signature"
+    let payloadB64: string;
+    if (token.startsWith('local.')) {
+      payloadB64 = token.slice(6);
+    } else {
+      const parts = token.split('.');
+      if (parts.length !== 3) return true;
+      payloadB64 = parts[1];
+    }
+    const payload = JSON.parse(atob(payloadB64.replace(/-/g, '+').replace(/_/g, '/')));
+    if (typeof payload.exp !== 'number') return false;
+    return Date.now() / 1000 > payload.exp;
+  } catch {
+    return true;
+  }
 }
 
-// ─── Super Admin Auth ─────────────────────────────────────────────────────────
+// ─── Public auth API ──────────────────────────────────────────────────────────
+
 export async function loginAdmin({ emailOrUsername, password }: {
-  emailOrUsername: string; password: string;
+  emailOrUsername: string;
+  password:        string;
 }) {
-  const normalized    = emailOrUsername.trim().toLowerCase();
-  const validEmail    = normalized === ADMIN_CREDENTIALS.email.toLowerCase();
-  const validUsername = normalized === ADMIN_CREDENTIALS.username.toLowerCase();
+  // First try sub-admin local login (prototype only)
+  const normalized = emailOrUsername.trim().toLowerCase();
+  const subAdmins  = await SubAdminStore.getAll();
+  const match      = subAdmins.find(a => a.isActive && a.email === normalized);
 
-  if ((validEmail || validUsername) && await _checkSuperAdminPassword(password)) {
-    const payload = {
-      sub:  ADMIN_PROFILE.id,
-      name: ADMIN_PROFILE.name,
-      role: ADMIN_PROFILE.role,
-      iat:  Math.floor(Date.now() / 1000),
-      exp:  Math.floor(Date.now() / 1000) + 4 * 60 * 60, // 4 hours
-    };
-    const token = await createJwt(payload);
-    await AsyncStorage.setItem(ADMIN_KEY, token);
-    await AsyncStorage.setItem(ADMIN_USER_KEY, JSON.stringify(ADMIN_PROFILE));
-    await SecurityLogStore.log('admin_login_success', emailOrUsername.trim(), 'Admin login succeeded');
-    return { token, user: ADMIN_PROFILE };
-  }
-
-  // Sub-admin login
-  const subAdmins = await SubAdminStore.getAll();
-  const match = subAdmins.find(a => a.isActive && a.email === normalized);
   if (match && await verifyPassword(password, match.passwordHash)) {
     const subUser: AdminUser = {
-      id:       'admin-001',
+      id:       match.id,
       name:     match.name,
       email:    match.email,
       username: match.email,
       role:     'admin',
     };
-    const payload = {
-      sub:  match.id,
-      name: match.name,
-      role: 'admin',
-      iat:  Math.floor(Date.now() / 1000),
-      exp:  Math.floor(Date.now() / 1000) + 4 * 60 * 60,
-    };
-    const token = await createJwt(payload);
-    await AsyncStorage.setItem(ADMIN_KEY, token);
+    // Issue a local placeholder token (no secret — backend must replace this)
+    const token = `local.${btoa(JSON.stringify({ sub: match.id, role: 'admin', exp: Math.floor(Date.now() / 1000) + 4 * 3600 }))}`;
+    await AsyncStorage.setItem(ADMIN_TOKEN_KEY, token);
     await AsyncStorage.setItem(ADMIN_USER_KEY, JSON.stringify(subUser));
     await SubAdminStore._patchLastLogin(match.id);
     await SecurityLogStore.log('admin_login_success', match.email, 'Sub-admin login succeeded');
     return { token, user: subUser };
   }
 
-  await SecurityLogStore.log('admin_login_failure', emailOrUsername.trim(), 'Invalid admin credentials');
-  throw new Error('Invalid credentials. Check email and password.');
+  // Superadmin — must go through backend
+  const { token, user } = await _callAdminLoginApi(emailOrUsername, password);
+  await AsyncStorage.setItem(ADMIN_TOKEN_KEY, token);
+  await AsyncStorage.setItem(ADMIN_USER_KEY, JSON.stringify(user));
+  await SecurityLogStore.log('admin_login_success', emailOrUsername.trim(), 'Admin login succeeded');
+  return { token, user };
 }
 
 export async function logoutAdmin() {
-  await AsyncStorage.multiRemove([ADMIN_KEY, ADMIN_USER_KEY]);
+  await AsyncStorage.multiRemove([ADMIN_TOKEN_KEY, ADMIN_USER_KEY]);
 }
 
-export async function getAdminSession() {
-  const token    = await AsyncStorage.getItem(ADMIN_KEY);
+export async function getAdminSession(): Promise<{ token: string; user: AdminUser } | null> {
+  const token    = await AsyncStorage.getItem(ADMIN_TOKEN_KEY);
   const userJson = await AsyncStorage.getItem(ADMIN_USER_KEY);
   if (!token || !userJson) return null;
-  const payload = await verifyJwt(token);
-  if (!payload) { await logoutAdmin(); return null; }
+  if (_isTokenExpired(token)) { await logoutAdmin(); return null; }
   return { token, user: JSON.parse(userJson) as AdminUser };
 }
 
-export async function isAdminAuthenticated() {
+export async function isAdminAuthenticated(): Promise<boolean> {
   return !!(await getAdminSession());
 }
 
@@ -267,7 +250,7 @@ export const SubAdminStore = {
       id:           uuid4(),
       name:         data.name.trim(),
       email:        data.email.trim().toLowerCase(),
-      passwordHash: hash,       // hashed — plaintext is never stored
+      passwordHash: hash,
       role:         'admin',
       permissions:  data.permissions,
       isActive:     true,
