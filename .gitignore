@@ -1,45 +1,52 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
-# dependencies
+# ── Dependencies ──────────────────────────────────────────────────────────────
 node_modules/
 
-# Expo
+# ── Expo ──────────────────────────────────────────────────────────────────────
 .expo/
 .expo-logs/
 dist/
 web-build/
 expo-env.d.ts
 
-# Native
-.kotlin/
+# ── Metro bundler ─────────────────────────────────────────────────────────────
+.metro-health-check*
+
+# ── Native build outputs (keep source, ignore build artifacts) ────────────────
+android/.gradle/
+android/build/
+android/app/build/
+android/.kotlin/
 *.orig.*
+
+# ── Signing & certificates (NEVER commit these) ───────────────────────────────
 *.jks
 *.p8
 *.p12
 *.key
 *.mobileprovision
+*.pem
+android/app/debug.keystore
 
-# Metro
-.metro-health-check*
+# ── Environment variables (NEVER commit secrets) ──────────────────────────────
+.env
+.env.local
+.env.*.local
 
-# debug
+# ── TypeScript ────────────────────────────────────────────────────────────────
+*.tsbuildinfo
+
+# ── Debug logs ────────────────────────────────────────────────────────────────
 npm-debug.*
 yarn-debug.*
 yarn-error.*
 
-# macOS
+# ── OS files ──────────────────────────────────────────────────────────────────
 .DS_Store
-*.pem
+Thumbs.db
 
-# local env files
-.env
-.env*.local
+# ── Editor ────────────────────────────────────────────────────────────────────
+.vscode/settings.json
+.idea/
 
-# typescript
-*.tsbuildinfo
-
-app-example
-
-# generated native folders
-/ios
-/android
+# ── EAS ───────────────────────────────────────────────────────────────────────
+.easignore
